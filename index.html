@@ -112,8 +112,8 @@ footer svg{width:16px;height:16px;fill:var(--g)}
    <small>بعد التّحويل، اكتب أدناه الرّقم الذي حوّلت منه لنطابق الدّفعة باسمك.</small>
   </div>
   <div class="opts" id="payOpts">
-   <label class="opt"><input type="radio" name="حالة الدفع" value="حوّل الرسم عبر Whish" required> حوّلت الرّسم عبر Whish</label>
-   <label class="opt"><input type="radio" name="حالة الدفع" value="سيحوّل خلال 24 ساعة"> سأحوّل الرّسم خلال 24 ساعة</label>
+   <label class="opt"><input type="radio" name="حالة الدفع" value="حوّلت الرّسم عبر Whish" required> حوّلت الرّسم عبر Whish</label>
+   <label class="opt"><input type="radio" name="حالة الدفع" value="سأحوّل الرّسم خلال 24 ساعة"> سأحوّل الرّسم خلال 24 ساعة</label>
   </div>
   <label class="f"><span>رقم Whish الذي حوّلت أو ستحوّل منه <em>*</em></span><input class="ltr" type="tel" name="رقم Whish المحوِّل" required inputmode="tel" placeholder="70 123 456"></label>
   <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off">
@@ -139,11 +139,21 @@ footer svg{width:16px;height:16px;fill:var(--g)}
 /* ===== الإعدادات: غيّر هنا فقط ===== */
 const CONFIG = {
   key:    "32388f76-8b7d-4cc2-a61b-6de89ac0cde4",                // مفتاح Web3Forms (Access Key)
+  gform:  "1FAIpQLSdJb9jaorB96GYyG3p1DAWvI0pdsSM2b80tEze-zdHfkOuG3w", // Google Form (الجدول)
   course: "الذّكاء الاصطناعي للأعمال",     // اسم الدّورة
   whish:  "70905945",                     // رقم Whish للتّحويل
   wa:     "96170905945"                   // رقم واتساب لاستقبال الإيصالات
 };
 /* =================================== */
+const GMAP={'الاسم الكامل':'entry.619756133','رقم الهاتف':'entry.261860108','email':'entry.279291148',
+ 'مكان السكن':'entry.1443196810','الاختصاص':'entry.1261834222','سنة الدراسة أو التخرج':'entry.1596946107',
+ 'الجامعة أو جهة العمل':'entry.906570210','حالة الدفع':'entry.600935238','رقم Whish المحوِّل':'entry.575880205'};
+function toSheet(d){
+  const p=new URLSearchParams();
+  for(const k in GMAP) p.append(GMAP[k],d[k]||'');
+  return fetch(`https://docs.google.com/forms/d/e/${CONFIG.gform}/formResponse`,{method:'POST',mode:'no-cors',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p.toString()}).then(()=>true,()=>false);
+}
 const $=s=>document.querySelector(s), f=$('#f');
 const fmt=n=>n.replace(/(\d{2})(\d{3})(\d{3})/,'$1 $2 $3');
 $('#courseT').textContent=CONFIG.course;
@@ -172,11 +182,13 @@ f.addEventListener('submit',async e=>{
   const payload={access_key:CONFIG.key,subject:`تسجيل جديد — ${CONFIG.course} — ${d['الاسم الكامل']}`,
     from_name:'تسجيلات طيّون',replyto:d.email,'الدورة':CONFIG.course,...d};
   const b=$('#sendB');b.disabled=true;b.textContent='جارٍ الإرسال…';
+  const sheetP=toSheet(d);
   try{
     const r=await fetch('https://api.web3forms.com/submit',{method:'POST',
       headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload)});
     const j=await r.json();
     if(!j.success) throw new Error(j.message||'fail');
+    await sheetP;
     $('#waB').href=waLink(d,'\n(أرفقت صورة الإيصال)');
     f.style.display='none';$('#done').style.display='block';window.scrollTo({top:0,behavior:'smooth'});
   }catch(x){
